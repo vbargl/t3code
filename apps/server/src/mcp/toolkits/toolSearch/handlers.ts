@@ -1,3 +1,4 @@
+import { toolSearchInstructions } from "@t3tools/provider-core/server/orchestrationInstructions";
 import * as Effect from "effect/Effect";
 
 import * as McpInvocationContext from "../../McpInvocationContext.ts";
@@ -14,11 +15,11 @@ export const layer = McpToolAccess.toLayer(ToolSearchToolkit, {
         ),
       );
       const exposure = yield* McpToolExposure.McpToolExposure;
-      return {
-        tools: yield* exposure.search(scope.thread.providerSessionId, query, {
-          mode: scope.toolExposure,
-        }),
-      };
+      const tools = yield* exposure.search(scope.thread.providerSessionId, query, {
+        mode: scope.toolExposure,
+      });
+      const instructions = toolSearchInstructions(tools.map((tool) => tool.name));
+      return { tools, ...(instructions ? { instructions } : {}) };
     }),
   ),
 });

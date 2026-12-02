@@ -1,6 +1,5 @@
 import * as NodeAssert from "node:assert/strict";
 
-import { T3_CODE_DEVICE_TOOL_INSTRUCTIONS } from "@t3tools/provider-core/server/orchestrationInstructions";
 import { describe, it } from "vite-plus/test";
 
 import {
@@ -17,6 +16,14 @@ describe("buildCodexAdditionalContext", () => {
       (availability) => {
         const context = buildCodexAdditionalContext(runtime, availability);
 
+        NodeAssert.ok(
+          Object.values(context).reduce(
+            (bytes, entry) => bytes + Buffer.byteLength(entry.value),
+            0,
+          ) <= 6_000,
+          "Keep the T3 startup instructions below 6 KB; retrieve detailed guidance through search",
+        );
+        NodeAssert.ok(!context.t3_code_orchestration_02);
         for (const [key, entry] of Object.entries(context)) {
           // Codex counts ceil(UTF-8 bytes / 4) tokens, excluding keys and wrappers.
           const bytes = Buffer.byteLength(entry.value, "utf8");
@@ -68,14 +75,15 @@ describe("Codex orchestration context", () => {
 });
 
 describe("Codex device context", () => {
-  it("adds the shared device block only when the session holds device access", () => {
+  it("advertises device discovery only when the session holds device access", () => {
     const tools = (device: boolean) =>
       buildCodexAdditionalContext({ model: "gpt-6.1-sol" }, { browser: true, device }).t3_code_tools
         ?.value ?? "";
 
-    NodeAssert.ok(tools(true).includes(T3_CODE_DEVICE_TOOL_INSTRUCTIONS));
+    NodeAssert.ok(tools(true).includes(", device_*"));
+    NodeAssert.ok(!tools(true).includes("Run that command for every app"));
     NodeAssert.ok(!tools(true).includes("ToolSearch"));
-    NodeAssert.ok(!tools(false).includes("## T3 Code devices"));
+    NodeAssert.ok(!tools(false).includes(", device_*"));
   });
 });
 

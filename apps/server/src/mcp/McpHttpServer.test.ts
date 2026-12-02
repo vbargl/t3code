@@ -2664,7 +2664,10 @@ it.effect("lists optional tools to a deferring client only after tool_search loa
       // Dynamic deferred mode (Copilot): omits inputSchema and adds matches to tools/list.
       expect(
         (yield* deferring.call("tool_search", { query: "browser" })).result?.structuredContent,
-      ).toEqual({ tools: [{ name: "preview_open", description: "Opens a browser preview." }] });
+      ).toEqual({
+        tools: [{ name: "preview_open", description: "Opens a browser preview." }],
+        instructions: expect.stringContaining("## T3 Code browser"),
+      });
       expect(yield* deferring.listed).toEqual(["delegate_task", "preview_open", "tool_search"]);
 
       // Proxy deferred mode (Antigravity): returns inputSchema, skips disabled tools and list_changed, keeps fixed list.
@@ -2672,6 +2675,7 @@ it.effect("lists optional tools to a deferring client only after tool_search loa
       expect(proxySearchRaw).not.toContain("notifications/tools/list_changed");
       const proxySearch = yield* proxying.call("tool_search", { query: "browser" });
       expect(proxySearch.result?.structuredContent).toEqual({
+        instructions: expect.stringContaining("## T3 Code browser"),
         tools: [
           {
             name: "preview_open",
@@ -2686,6 +2690,7 @@ it.effect("lists optional tools to a deferring client only after tool_search loa
         (yield* proxying.call("tool_search", { query: "remind me tomorrow" })).result
           ?.structuredContent,
       ).toEqual({
+        instructions: expect.stringContaining("schedule_task"),
         tools: [
           {
             name: "schedule_task",

@@ -4,6 +4,7 @@ import {
   T3_CODE_DEVICE_TOOL_INSTRUCTIONS,
   T3_CODE_DEVICE_TOOL_INSTRUCTIONS_WITH_TOOL_SEARCH,
   T3_CODE_ORCHESTRATION_INSTRUCTIONS,
+  toolSearchInstructions,
   t3AcpPromptWithInstructions,
   t3OrchestrationPrompt,
   t3OrchestrationSystemPrompt,
@@ -112,5 +113,22 @@ describe("T3 device instructions", () => {
     assert.include(withProxy, "including `delegate_task`");
     assert.include(withProxy, "tool_call({ name, arguments })");
     assert.notInclude(t3AcpPromptWithInstructions({ prompt: "Hi.", state }), "tool_call(");
+  });
+});
+
+describe("on-demand T3 guidance", () => {
+  it("returns only instructions for discovered capabilities", () => {
+    assert.equal(toolSearchInstructions([]), "");
+    assert.equal(toolSearchInstructions(["unrelated_tool"]), "");
+    const device = toolSearchInstructions(["device_list", "device_open"]);
+    assert.equal(device, T3_CODE_DEVICE_TOOL_INSTRUCTIONS.trim());
+    assert.notInclude(device, "## T3 Code browser");
+    const browser = toolSearchInstructions(["preview_status"]);
+    assert.include(browser, "preview_open");
+    assert.include(browser, "Never use `preview_*` unasked");
+    assert.notInclude(browser, "## T3 Code devices");
+    assert.notInclude(toolSearchInstructions(["html_preview"]), "## T3 Code browser");
+    assert.include(toolSearchInstructions(["request_secret"]), "sudo -S");
+    assert.include(toolSearchInstructions(["t3_thread_launch"]), "workspaceStrategy");
   });
 });

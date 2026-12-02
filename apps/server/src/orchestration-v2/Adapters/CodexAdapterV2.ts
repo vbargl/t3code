@@ -1806,7 +1806,11 @@ function codexThreadRuntimeParams(input: {
             ...codexUserMcpServers(tools.servers),
             [`mcp_servers.${CODEX_T3_MCP_SERVER}`]: {
               ...t3Server,
-              disabled_tools: CODEX_DIRECT_ONLY_T3_TOOLS,
+              http_headers: {
+                ...t3Server.http_headers,
+                [McpProviderSession.MCP_TOOL_EXPOSURE_HEADER]: "deferred-proxy",
+              },
+              enabled_tools: ["tool_search", "tool_call"],
             },
             // Code Mode runs a blocking wait or delegate wait as a nested call, and the model
             // keeps polling it. A second, direct-only registration makes it a plain tool call.

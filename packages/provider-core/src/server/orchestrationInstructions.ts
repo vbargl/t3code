@@ -30,12 +30,36 @@ Ordinary coding tasks need no T3 tools.
 - Never use \`preview_*\` unasked to verify or show your own edit. Use them when the current request asks for browser work, including recording edits, or names a page or tab. Don't repeat preview calls from an earlier turn. Public pages: web fetch or search unless browser work was asked; then preview tools only, no web fetch. Close a tab you opened before you reply, unless the user asked for it or uses it.`,
 ];
 
+/** Return operating guidance only for capabilities the caller actually discovered. */
+export function toolSearchInstructions(names: ReadonlyArray<string>): string {
+  const sections: string[] = [];
+  if (
+    names.some((name) =>
+      /^(t3_(thread|project|environment|mcp)_|create_threads$|schedule_task$|request_secret$)/u.test(
+        name,
+      ),
+    )
+  ) {
+    sections.push(t3CodeOrchestrationSections()[1]!);
+  }
+  if (names.some((name) => /^(preview_|html_)/u.test(name))) {
+    sections.push(t3CodeOrchestrationSections()[2]!);
+  }
+  if (names.some((name) => name.startsWith("preview_"))) {
+    sections.push(T3_CODE_BROWSER_TOOL_INSTRUCTIONS.trim());
+  }
+  if (names.some((name) => name.startsWith("device_"))) {
+    sections.push(T3_CODE_DEVICE_TOOL_INSTRUCTIONS.trim());
+  }
+  return sections.join("\n\n");
+}
+
 export const T3_CODE_ORCHESTRATION_INSTRUCTIONS = `
 
 ${t3CodeOrchestrationSections().join("\n\n")}
 `;
 
-export const T3_CODE_BROWSER_TOOL_INSTRUCTIONS = `
+const T3_CODE_BROWSER_TOOL_INSTRUCTIONS = `
 
 ## T3 Code browser
 
